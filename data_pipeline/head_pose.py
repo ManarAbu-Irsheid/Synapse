@@ -33,6 +33,11 @@ def head_pose(pts, frame_shape):
     R, _ = cv2.Rodrigues(rvec)             # من rotation vector لمصفوفة 3x3
     angles = cv2.RQDecomp3x3(R)[0]         # زوايا أويلر بالدرجات
     pitch, yaw, roll = angles
+        # تصحيح الـ flip: نحصر الزوايا بين -90 و+90
+    if pitch > 90:   pitch -= 180
+    if pitch < -90:  pitch += 180
+    if roll > 90:    roll -= 180
+    if roll < -90:   roll += 180
     return float(pitch), float(yaw), float(roll)
 
 
