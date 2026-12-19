@@ -14,10 +14,10 @@ MODEL_3D = np.array([
 ], dtype=np.float64)
 
 
-def head_pose(pts, frame_shape):
-    """يرجع (pitch, yaw, roll) بالدرجات، أو None لو فشل الحساب."""
+def head_pose_from_points(image_pts, frame_shape):
+    """image_pts: (6,2) بنفس ترتيب HEAD_POSE_IDS. يرجع (pitch, yaw, roll) بالدرجات."""
     h, w = frame_shape[:2]
-    image_pts = pts[HEAD_POSE_IDS].astype(np.float64)
+    image_pts = np.asarray(image_pts, dtype=np.float64)
 
     # مصفوفة الكاميرا التقريبية
     cam = np.array([[w, 0, w / 2],
@@ -30,15 +30,21 @@ def head_pose(pts, frame_shape):
     if not ok:
         return None
 
-    R, _ = cv2.Rodrigues(rvec)             # من rotation vector لمصفوفة 3x3
-    angles = cv2.RQDecomp3x3(R)[0]         # زوايا أويلر بالدرجات
-    pitch, yaw, roll = angles
-        # تصحيح الـ flip: نحصر الزوايا بين -90 و+90
+    R, _ = cv2.Rodrigues(rvec)
+    pitch, yaw, roll = cv2.RQDecomp3x3(R)[0]
+
+    # تصحيح الـ flip: نحصر الزوايا بين -90 و+90
     if pitch > 90:   pitch -= 180
     if pitch < -90:  pitch += 180
     if roll > 90:    roll -= 180
     if roll < -90:   roll += 180
+
     return float(pitch), float(yaw), float(roll)
+
+
+def head_pose(pts, frame_shape):
+    """من كل نقاط الوجه (للكاميرا والفيديو)."""
+    return head_pose_from_points(pts[HEAD_POSE_IDS], frame_shape)
 
 
 # ===== اختبار بالكاميرا =====
