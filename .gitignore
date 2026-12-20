@@ -6,3 +6,7 @@ __pycache__/
 face_landmarker.task
 venv/
 *.pyc
+handoff_for_member3/
+lstm_out/
+lstm_scaler*.npz
+lstm_drowsiness*.keras
