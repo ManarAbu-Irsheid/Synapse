@@ -2,66 +2,144 @@
 
 A real-time deep learning system that monitors a driver through a camera and detects signs of drowsiness to help prevent fatigue-related accidents.
 
-**Status:** 🚧 In progress. The data pipeline (landmark extraction, ROI cropping, datasets, splits) is ready. Models and the real-time system are being built by the other members.
+## Status
+
+✅ Completed. The real-time Driver Drowsiness Detection system has been implemented and tested.
+
+The system combines data processing, facial landmark extraction, deep learning models, real-time detection, and an alert mechanism to identify driver fatigue.
+
+---
 
 ## 👥 Team Members
 
 * Manar Abu Irsheid (منار أبو ارشيد)
-* Sondos Abu shunar (سندس أبو شنار)
+* Sondos Abu Shunar (سندس أبو شنار)
 * Noor Al-Sherman (نور الشرمان)
 * Hala Abu Shindi (هالة أبو شندي)
 
+---
+
 ## Overview
 
-The system is designed to track three key indicators of fatigue:
+The system monitors three main indicators of driver fatigue:
 
 * **Eye closure:** detecting prolonged or frequent eye closing.
-* **Yawning:** detecting yawns as an early sign of tiredness.
-* **Head pose:** monitoring head direction and nodding.
+* **Yawning:** detecting yawning patterns as an early sign of tiredness.
+* **Head pose:** monitoring head direction and detecting head nodding.
 
-When drowsiness is detected, the system will trigger an alert to wake the driver and draw their attention back to the road.
+When drowsiness is detected, the system triggers a warning and activates an audio alarm to alert the driver.
 
-## Approach
+---
 
-The project combines three components:
+## System Approach
 
-* **MediaPipe:** extract facial landmarks (eyes, mouth, head orientation) from the video stream in real time.
-* **CNN:** classify the state of the eyes and mouth (open/closed, yawning/not yawning).
-* **LSTM:** model the sequence of frames over time, so decisions are based on behavior across several frames rather than a single image.
+The project combines three main components:
 
-## Planned Features
+* **MediaPipe:** extracts facial landmarks (eyes, mouth, and head orientation) from the video stream in real time.
+* **CNN:** classifies eye and mouth states such as open/closed eyes and yawning.
+* **LSTM:** analyzes sequences of frames over time to improve drowsiness prediction reliability.
 
-* Real-time detection from a webcam
-* Multi-signal analysis (eyes, yawning, head pose)
-* Temporal modeling for more reliable predictions
-* Automatic alert when drowsiness is detected
+---
 
-## Roadmap
+## Implemented Features
 
-- [x] Collect and prepare the dataset
-- [x] Extract facial landmarks with MediaPipe
-- [ ] Train the CNN model
-- [ ] Train the LSTM model
-- [ ] Build the real-time detection pipeline
-- [ ] Evaluate and document results
+* Real-time detection using a webcam.
+* Eye closure detection.
+* Yawning detection.
+* Head pose estimation.
+* Head nodding detection.
+* PERCLOS calculation.
+* LSTM temporal analysis.
+* Visual warning messages.
+* Automatic audio alarm when drowsiness is detected.
 
-## Repository structure
+---
 
-* `data_pipeline/`: dataset preparation, landmark extraction, ROI cropping, tf.data loaders and splits. See `data_pipeline/README.md` for details and known limitations.
+## Repository Structure
+
+```
+Synapse/
+│
+├── realtime/
+│   ├── main.py
+│   ├── alert.py
+│   ├── head_pose.py
+│   └── detection modules
+│
+├── data_pipeline/
+│   ├── dataset preparation
+│   ├── landmark extraction
+│   └── preprocessing scripts
+│
+├── models/
+│
+├── requirements.txt
+└── README.md
+```
+
+---
 
 ## Data
 
-* **MRL Eye Dataset** (eye open/closed): Kaggle copy `imadeddinedjerarda/mrl-eye-dataset`, 84,898 images, split by subject.
-* **NITYMED** (yawning / microsleep videos): Kaggle `nikospetrellis/nitymed`, licence CC BY-ND 4.0. Frames, crops and features derived from it are **not committed**; they are regenerated with the scripts in `data_pipeline/`.
+* **MRL Eye Dataset:** used for eye open/closed classification.
+* **NITYMED Dataset:** used for yawning and microsleep-related analysis.
 
-## Setup
+Raw datasets and generated features are not included in the repository. They can be regenerated using the provided data pipeline scripts.
 
-Requires `mediapipe>=0.10.30` (`mp.solutions` was removed in recent versions, so the code uses `FaceLandmarker`).
+---
 
-    pip install -r requirements.txt
+## Technologies Used
 
-## Known limitations (data pipeline)
+* Python
+* OpenCV
+* MediaPipe Face Mesh
+* TensorFlow / Keras
+* NumPy
+* Scikit-learn
+* Pandas
+* Matplotlib
+* Pygame
 
-* Yawn labels come from a rule on mouth openness (MAR), not manual annotation.
-* The mouth split is by video, not by driver, so test accuracy may be optimistic.
-* No model has been trained or evaluated yet in the data pipeline; results belong to the model sections.
+---
+
+## Installation
+
+Create a virtual environment:
+
+```bash
+python -m venv venv
+```
+
+Activate the environment:
+
+### Windows
+
+```bash
+venv\Scripts\activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## Running the Project
+
+Run the real-time detection system:
+
+```bash
+python realtime/main.py
+```
+
+Make sure that a webcam is connected before running the application.
+
+---
+
+## Future Improvements
+
+* Improve detection accuracy under different lighting conditions.
+* Reduce false alarms during normal talking or blinking.
+* Optimize the system for embedded devices and real-world deployment.
