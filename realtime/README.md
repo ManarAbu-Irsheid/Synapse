@@ -13,8 +13,8 @@ Synapse/
 ```
 Member 3 (Nour) files:
 - `head_pose.py`: a copy is included in `realtime/` and used only if `data_pipeline/` has no `head_pose.py` of its own
-- `lstm_drowsiness.keras` + `lstm_scaler.npz` -> put in `models/lstm/` (the trained model file was NOT in her zip yet)
-Without them the system still runs (head pose off / LSTM off), it prints which part is missing.
+- `lstm_drowsiness.keras` + `lstm_scaler.npz` in `models/lstm/` (included)
+If a file is missing the system still runs (head pose off / LSTM off) and prints which part is missing.
 ```
 pip install -r requirements.txt
 pip install pygame          # optional, best alarm backend on every OS
@@ -34,18 +34,18 @@ Options: `--source clip.mp4` (test on a video), `--no-sound`, `--no-cnn` (EAR/MA
 | `predictors.py` | wrappers for Member 2's models (uses Member 1's `preprocess_*`) |
 | `alert.py` | siren generated in memory (pygame / winsound / terminal bell) |
 | `config.py` | every threshold in one place |
-| `tests/test_logic.py` | 11 simulated-timeline tests: `python realtime/tests/test_logic.py` |
+| `tests/test_logic.py` | 13 simulated-timeline tests: `python realtime/tests/test_logic.py` |
 | `tests/test_temporal.py` | window / baseline / LSTM-loading tests (dummy LSTM): `python realtime/tests/test_temporal.py` |
 | `tests/bench_models.py` | times both CNNs on your machine (diagnoses slow calls) |
 
 ## Decision rules (all in seconds, so FPS does not change behaviour)
 | Level | Triggers |
 |---|---|
-| ALERT (sound) | eyes closed >= 1.5 s, yawn >= 1 s, PERCLOS >= 30 % over 30 s, face missing >= 3 s, head nodding (>= 20 deg down for 1.5 s) |
-| WARNING (visual) | eyes closed >= 0.8 s, PERCLOS >= 15 %, 3 yawns in 5 min, smoothed LSTM >= 0.7 |
+| ALERT (sound) | eyes closed >= 2.5 s, yawn >= 3.5 s, PERCLOS >= 30 % over 30 s, face missing >= 3 s, head nodding (>= 20 deg down for 1.5 s) |
+| WARNING (visual) | eyes closed >= 1.0 s, PERCLOS >= 15 %, 3 yawns in 5 min, smoothed LSTM >= 0.7 |
 
 `yawn_triggers_alert = False` in `config.py` turns the yawn siren back into an orange warning.
-A yawn needs CNN `p_yawn >= 0.5` AND `MAR >= 0.25` for >= 1 s (the CNN was never tested on talking).
+A yawn needs CNN `p_yawn >= 0.5` AND `MAR >= 0.32` for >= 3.5 s (the CNN was never tested on talking).
 Alert stays on for at least 2 s to avoid flicker.
 
 ## FPS optimisation already included
@@ -67,15 +67,9 @@ Alert stays on for at least 2 s to avoid flicker.
   A smoothed probability >= 0.7 gives a WARNING (not a siren) because her "drowsy" label also covers yawns,
   which the rules already treat as a warning. Set `lstm_triggers_alert = True` to make it sound the alarm.
 
-### Things to tell Member 3
-1. `models/lstm/lstm_drowsiness.keras` is missing from her zip: only `lstm_scaler.npz` was there.
-2. `predict_lstm.py` reads `scaler["scale"]` but `train_lstm.py` saves `"std"` -> KeyError.
-   (`temporal.py` accepts both.)
-3. The labels are computed from EAR / MAR (EAR < 0.15 for >= 1 s, MAR > 0.25 for >= 1.5 s) and EAR / MAR are
-   also input features, so a high test accuracy is partly the model re-learning the labeling rule.
-   Say so in the report; it is not independent evidence. Pitch / yaw / roll can only help if the data shows it.
-4. Her scaler has yaw mean -19.8 (std 24): the training videos were not frontal, a webcam is. Yaw may be a nuisance
-   feature in real time; try the LSTM without it or watch the output when you turn your head.
+### LSTM limitations
+The labels are computed from EAR / MAR, which are also input features, so a high test accuracy is partly the
+model re-learning the labeling rule. The training videos were not frontal (scaler yaw mean -19.8), unlike a webcam.
 
 ## Not verified yet (needs a real webcam)
 - Eye CNN accuracy on a normal webcam: it was trained on MRL infrared crops.
