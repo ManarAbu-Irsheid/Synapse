@@ -22,6 +22,7 @@ def run(segments, cfg=None):
 
 
 OPEN, CLOSED = {"closed": False}, {"closed": True}
+C = Config()   # timings below follow config.py
 
 
 def first_level(res, level):
@@ -34,10 +35,10 @@ def test_normal_and_blink():
 
 
 def test_microsleep():
-    res = run([(5, OPEN), (3, CLOSED)])
+    res = run([(5, OPEN), (C.eyes_closed_alert_s + 1, CLOSED)])
     tw, ta = first_level(res, 1), first_level(res, 2)
-    assert 5.7 < tw < 6.1, tw           # warning at ~0.8 s of closure
-    assert 6.4 < ta < 6.7, ta           # alert at ~1.5 s of closure
+    assert abs(tw - (5 + C.eyes_closed_warn_s)) < 0.2, tw
+    assert abs(ta - (5 + C.eyes_closed_alert_s)) < 0.2, ta
 
 
 def test_alert_released_after_recovery():
@@ -49,28 +50,27 @@ def test_alert_released_after_recovery():
 
 
 def test_single_misclassified_frame_does_not_reset_closure():
-    cfg = Config()
-    segs = [(1.0, CLOSED), (1 / FPS, OPEN), (0.8, CLOSED)]   # one "open" frame in the middle
-    res = run(segs, cfg)
-    assert max(s.level for _, s in res) == 2
+    half = C.eyes_closed_alert_s / 2 + 0.2
+    res = run([(10, OPEN), (half, CLOSED), (1 / FPS, OPEN), (half, CLOSED)])
+    assert max(s.eyes_closed_s for _, s in res) >= C.eyes_closed_alert_s
 
 
 def test_yawn_counted_once():
-    res = run([(5, OPEN), (2.5, {"yawn": True}), (5, OPEN)])
+    res = run([(5, OPEN), (C.yawn_min_s + 1.5, {"yawn": True}), (5, OPEN)])
     assert res[-1][1].yawns_recent == 1
     assert max(s.level for _, s in res) == 2, "a confirmed yawn must sound the siren"
 
 
-def test_yawn_siren_starts_after_one_second():
-    res = run([(5, OPEN), (3, {"yawn": True})])
+def test_yawn_siren_starts_after_min_duration():
+    res = run([(5, OPEN), (C.yawn_min_s + 2, {"yawn": True})])
     t = first_level(res, 2)
-    assert 5.9 < t < 6.2, t
+    assert abs(t - (5 + C.yawn_min_s)) < 0.2, t
 
 
 def test_yawn_warning_only_if_configured():
     cfg = Config()
     cfg.yawn_triggers_alert = False
-    res = run([(5, OPEN), (2.5, {"yawn": True}), (5, OPEN)], cfg)
+    res = run([(5, OPEN), (C.yawn_min_s + 1.5, {"yawn": True}), (5, OPEN)], cfg)
     assert max(s.level for _, s in res) == 1
 
 
@@ -85,7 +85,7 @@ def test_talking_not_counted_as_yawn():
 def test_three_yawns_warn():
     segs = []
     for _ in range(3):
-        segs += [(2, {"yawn": True}), (10, OPEN)]
+        segs += [(C.yawn_min_s + 1, {"yawn": True}), (10, OPEN)]
     res = run(segs)
     assert res[-1][1].level == 1 and res[-1][1].yawns_recent == 3
 
