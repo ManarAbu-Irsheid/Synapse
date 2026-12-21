@@ -67,7 +67,8 @@ class VideoSource:
             with self._lock:
                 if self._seq != self._seen:
                     self._seen = self._seq
-                    return True, self._frame, time.monotonic()
+                    frame = self._frame.copy() if self._frame is not None else None
+                    return frame is not None, frame, time.monotonic()
             time.sleep(0.002)
         return False, None, None
 
@@ -124,10 +125,10 @@ def draw_overlay(frame, st, face, p_open, p_yawn, ear, mar, fps, muted, head_lin
     cv2.putText(frame, LABELS[st.level], (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
     cv2.putText(frame, f"{fps:4.1f} FPS" + ("  [muted]" if muted else ""), (w - 190, 25),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1)
-    f = lambda v: "--" if v is None else f"{v:.2f}"
+    fmt = lambda v: "--" if v is None else f"{v:.2f}"
     lines = [
         f"EAR {ear:.2f}  MAR {mar:.2f}" if face else "NO FACE",
-        f"p_open {f(p_open)}  p_yawn {f(p_yawn)}",
+        f"p_open {fmt(p_open)}  p_yawn {fmt(p_yawn)}",
         head_line,
         lstm_line,
         f"closed {st.eyes_closed_s:.1f}s  PERCLOS {st.perclos:.0%}  yawns {st.yawns_recent}",
@@ -185,7 +186,16 @@ def main():
     # ---- Member 3: LSTM (needs the trained model file) ----
     lstm_worker = fwin = None
     if not args.no_cnn and not args.no_lstm and compute_head_pose is not None:
-        mpath, spath = find_first(cfg.lstm_model_candidates), find_first(cfg.lstm_scaler_candidates)
+        mpath = (
+            cfg.resolved_lstm_model_path()
+            if hasattr(cfg, "resolved_lstm_model_path")
+            else find_first(cfg.lstm_model_candidates)
+        )
+        spath = (
+            cfg.resolved_lstm_scaler_path()
+            if hasattr(cfg, "resolved_lstm_scaler_path")
+            else find_first(cfg.lstm_scaler_candidates)
+        )
         if mpath and spath:
             lstm = LSTMPredictor(mpath, spath)
             if lstm.available:
